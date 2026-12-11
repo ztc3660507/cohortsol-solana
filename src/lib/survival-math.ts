@@ -67,10 +67,10 @@ export function isPoolAlive(
 }
 
 /**
- * Exact nonparametric Kaplan-Meier survival curve estimator over a cohort of pools.
- * - Pools failing the liquidity/volume threshold at observed age `t_i` are death events (d_i).
- * - Pools still alive at observed age `t_i` are right-censored observations.
- * - Product-limit estimator: S(t) = Π_{t_i <= t} (1 - d_i / n_i), monotonically non-increasing in [0, 100%].
+ * Nonparametric Kaplan-Meier approximation from a single DEX snapshot of pool status.
+ * Under a one-way failure model, below-threshold pools are left-censored at `ageHours`
+ * (failure occurred by that age), and active pools are right-censored at `ageHours`.
+ * The product-limit curve uses observed ages as upper bounds on unknown failure times.
  */
 export function computeKaplanMeierCurve(
   pools: CohortPoolRecord[],
@@ -98,7 +98,7 @@ export function computeKaplanMeierCurve(
     }))
     .sort((a, b) => a.ageHours - b.ageHours);
 
-  // Build exact step-function jump table at every distinct failure time
+  // Build the step-function jump table at distinct imputed failure times.
   const eventTimes = Array.from(
     new Set(obs.filter((o) => o.failed).map((o) => o.ageHours))
   ).sort((a, b) => a - b);

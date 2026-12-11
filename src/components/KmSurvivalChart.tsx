@@ -224,6 +224,9 @@ export function KmSurvivalChart({
           50% dashed line = Median Survival Half-Life · Data by CoinGecko API
         </span>
       </div>
+      <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+        Snapshot approximation · Failures are placed at the observed age (upper bound). Active pools are right-censored.
+      </p>
     </div>
   );
 }

@@ -7,11 +7,17 @@ Every week, thousands of tokens launch across Solana's bonding-curve and creator
 
 ---
 
-## Live Empirical Findings (Dec 4, 2026 · 193 Solana Pools · Slot `#477,293,217`)
+## Live Empirical Findings (Dec 4, 2026 · 193 Solana Pools · Slot `#477,292,720`)
 
-- **Severe Launchpad Attrition**: Across 193 live pools (threshold: `≥ $10K` liquidity & `≥ $5K` 24h volume), global active survival is only **14.0%** (`27/193`).
-- **Graduation Depth Dominates**: **PumpSwap** leads with **52.5%** active survival—**3.5× higher** than **Meteora DAMM v2 (15.0%)**—while newly minted pools on **Raydium LaunchLab, Bags.fm, and LetsBonk.fun** suffer near-total first-24h liquidity decay.
-- **Contrarian On-Chain Authority Discovery**: Decoding raw 82-byte SPL Token / Token-2022 mint accounts directly on Solana Mainnet RPC proves **100.0%** of sampled launchpad mints have already revoked both Mint & Freeze authorities—showing modern mortality is driven by **whale concentration (`96%–97.5%` Top-10 holders on collapsed pools vs. `18%–31%` on live survivors)** and liquidity flight rather than mint exploits.
+- **Global active survival** was **13.5%** (`26/193`) in the bundled Snapshot Replay at the default thresholds of `≥$10K` liquidity and `≥$5K` in 24h volume.
+- **PumpSwap** had **50.0%** active survival (`20/40`), **3.3×** the rate of **Meteora DAMM v2** at **15.0%** (`6/40`). **Raydium LaunchLab** (`0/40`), **Bags.fm** (`0/36`), and **LetsBonk.fun** (`0/37`) had zero pools meet both thresholds.
+- **On-chain mint authority** checks found both mint and freeze authorities revoked in **100.0%** of verified pool records (`193/193`). Among the pools with holder data, the top 10 holders accounted for `43.5%–99.1%` in five below-threshold pools and `0.5%–31.3%` in five active pools.
+
+(The live UI screenshots below were taken about 3 minutes later at Slot `#477,293,217`, with `27/193` active pools (`14.0%`) and `52.5%` active on PumpSwap.)
+
+### Statistical Methodology Note
+
+A single DEX snapshot records pool status at the observed age (`ageHours`), leaving historical exit times unknown. Under a one-way failure model, below-threshold pools are left-censored (failure at or before the observed age) and active pools are right-censored at that age. The nonparametric Kaplan–Meier curve approximates survival from this cross-section by assigning each failure to its observed age, the upper bound on its failure time.
 
 ---
 

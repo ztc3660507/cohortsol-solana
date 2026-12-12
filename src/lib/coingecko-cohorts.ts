@@ -102,6 +102,7 @@ interface RawPool {
  */
 export async function fetchSolanaLaunchpadCohorts(): Promise<{
   mode: "live" | "snapshot-replay";
+  capturedAt: string;
   solanaSlot: number;
   pools: CohortPoolRecord[];
 }> {
@@ -120,6 +121,7 @@ export async function fetchSolanaLaunchpadCohorts(): Promise<{
     };
     return {
       mode: "snapshot-replay",
+      capturedAt: snapshotData.capturedAt,
       solanaSlot: snap.solanaSlot,
       pools: snap.pools,
     };
@@ -255,5 +257,5 @@ export async function fetchSolanaLaunchpadCohorts(): Promise<{
     })
   );
 
-  return { mode: "live", solanaSlot, pools: combined };
+  return { mode: "live", capturedAt: new Date(nowMs).toISOString(), solanaSlot, pools: combined };
 }

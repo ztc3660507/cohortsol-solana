@@ -78,6 +78,7 @@ export interface LaunchpadCohortStats {
 export interface SurvivalStudyResult {
   generatedAt: string;
   mode: "live" | "snapshot-replay";
+  capturedAt?: string;
   solanaSlot: number;
   minLiquidityUsd: number;
   minVolume24hUsd: number;

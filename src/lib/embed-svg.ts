@@ -9,7 +9,7 @@ function esc(s: string): string {
 }
 
 /**
- * Generates a standalone, publication-ready live SVG Kaplan-Meier Survival Chart
+ * Generates a standalone, publication-ready SVG Kaplan-Meier Survival Chart
  * designed for 1-line embedding in Substack, Ghost, Mirror, Notion, and GitHub Markdown.
  */
 export function renderEmbedSurvivalSvg(
@@ -17,6 +17,12 @@ export function renderEmbedSurvivalSvg(
   theme: "dark" | "light" = "dark"
 ): string {
   const isDark = theme === "dark";
+  const isReplay = study.mode === "snapshot-replay";
+  const badge = isReplay ? "SNAPSHOT REPLAY" : "LIVE";
+  const poolLabel = isReplay ? "pools" : "live pools";
+  const captureLabel = isReplay && study.capturedAt
+    ? ` · Captured ${esc(study.capturedAt.slice(0, 10))}`
+    : "";
   const bg = isDark ? "#0A0D18" : "#FFFFFF";
   const cardBorder = isDark ? "#1E293B" : "#E2E8F0";
   const textPrimary = isDark ? "#F8FAFC" : "#0F172A";
@@ -86,8 +92,8 @@ export function renderEmbedSurvivalSvg(
 <svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <rect width="${W}" height="${H}" rx="14" fill="${bg}" stroke="${cardBorder}" stroke-width="1.5"/>
   <text x="${pad.left}" y="34" fill="${textPrimary}" font-size="17" font-weight="700" font-family="system-ui, -apple-system, sans-serif">Solana Launchpad Liquidity Survival Curves (Kaplan-Meier)</text>
-  <text x="${pad.left}" y="56" fill="${textMuted}" font-size="12" font-family="system-ui, sans-serif">${study.totalPoolsAnalyzed} live pools · Survival threshold: ≥$${(study.minLiquidityUsd / 1000).toFixed(0)}K TVL &amp; ≥$${(study.minVolume24hUsd / 1000).toFixed(0)}K 24h vol · Slot #${study.solanaSlot.toLocaleString()}</text>
-  <text x="${W - pad.right}" y="34" text-anchor="end" fill="#38BDF8" font-size="11" font-weight="600" font-family="ui-monospace, monospace">LIVE · CohortSol</text>
+  <text x="${pad.left}" y="56" fill="${textMuted}" font-size="12" font-family="system-ui, sans-serif">${study.totalPoolsAnalyzed} ${poolLabel}${captureLabel} · Survival threshold: ≥$${(study.minLiquidityUsd / 1000).toFixed(0)}K TVL &amp; ≥$${(study.minVolume24hUsd / 1000).toFixed(0)}K 24h vol · Slot #${study.solanaSlot.toLocaleString()}</text>
+  <text x="${W - pad.right}" y="34" text-anchor="end" fill="#38BDF8" font-size="11" font-weight="600" font-family="ui-monospace, monospace">${badge} · CohortSol</text>
   <text x="${W - pad.right}" y="54" text-anchor="end" fill="${textMuted}" font-size="10" font-family="ui-monospace, monospace">Data by CoinGecko API</text>
   ${gridLines}
   ${xLabels}

@@ -12,9 +12,10 @@ export default async function EmbedPage({
   const sp = await searchParams;
   const minLiq = Math.max(1000, Number(sp.minLiq || 10000));
   const minVol = Math.max(0, Number(sp.minVol || 5000));
-  const { mode, solanaSlot, pools } = await fetchSolanaLaunchpadCohorts();
+  const { mode, capturedAt, solanaSlot, pools } = await fetchSolanaLaunchpadCohorts();
   const study = buildSurvivalStudy({
     mode,
+    capturedAt,
     solanaSlot,
     pools,
     minLiquidityUsd: minLiq,
@@ -27,7 +28,7 @@ export default async function EmbedPage({
     <div className="min-h-screen bg-[#090C17] p-3 text-slate-100">
       <img
         src={svgUrl}
-        alt="CohortSol Live Survival Chart"
+        alt="CohortSol Solana Launchpad Survival Chart"
         className="mx-auto w-full max-w-[840px] rounded-xl"
       />
       <div className="mx-auto mt-2 flex max-w-[840px] items-center justify-between text-[11px] text-slate-400">

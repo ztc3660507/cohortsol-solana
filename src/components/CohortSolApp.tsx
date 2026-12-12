@@ -26,6 +26,7 @@ import { MediaStudioTab } from "./MediaStudioTab";
 
 interface Props {
   initialMode: "live" | "snapshot-replay";
+  initialCapturedAt?: string;
   initialSolanaSlot: number;
   initialPools: CohortPoolRecord[];
   initialTraces: ApiTraceEntry[];
@@ -44,6 +45,7 @@ const PAD_NAME = Object.fromEntries(LAUNCHPADS.map((l) => [l.id, l.shortLabel]))
 
 export function CohortSolApp({
   initialMode,
+  initialCapturedAt,
   initialSolanaSlot,
   initialPools,
   initialTraces,
@@ -68,12 +70,13 @@ export function CohortSolApp({
     () =>
       buildSurvivalStudy({
         mode: initialMode,
+        capturedAt: initialCapturedAt,
         solanaSlot: initialSolanaSlot,
         pools: initialPools,
         minLiquidityUsd,
         minVolume24hUsd,
       }),
-    [initialMode, initialSolanaSlot, initialPools, minLiquidityUsd, minVolume24hUsd]
+    [initialMode, initialCapturedAt, initialSolanaSlot, initialPools, minLiquidityUsd, minVolume24hUsd]
   );
 
   const visiblePools = useMemo(() => {
@@ -195,12 +198,12 @@ export function CohortSolApp({
       </header>
 
       <main className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
-        {/* Editorial Headline Callout + Live Survival Threshold Bar */}
+        {/* Editorial Headline Callout + Survival Threshold Bar */}
         <div className="mb-5 rounded-2xl border border-violet-500/25 bg-gradient-to-r from-[#12162A] via-[#0F1322] to-[#0D1426] p-4 sm:p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-3xl">
               <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-sky-400">
-                LIVE EMPIRICAL FINDING · 5 SOLANA LAUNCHPADS
+                {study.mode === "live" ? "LIVE EMPIRICAL FINDING" : "SNAPSHOT REPLAY FINDING"} · 5 SOLANA LAUNCHPADS
               </span>
               <h1 className="mt-1 text-base font-bold leading-snug text-white sm:text-lg">
                 {study.headlineInsight}
@@ -678,7 +681,11 @@ export function CohortSolApp({
               </a>
             </span>
             <span>·</span>
-            <span>SPL Mint authority verified live via Solana Mainnet RPC</span>
+            <span>
+              {study.mode === "live"
+                ? "SPL Mint authority verified live via Solana Mainnet RPC"
+                : "SPL Mint authority captured via Solana Mainnet RPC"}
+            </span>
           </div>
         </div>
       </footer>

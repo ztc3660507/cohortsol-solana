@@ -148,6 +148,7 @@ function median(values: number[]): number {
 
 export function buildSurvivalStudy(params: {
   mode: "live" | "snapshot-replay";
+  capturedAt?: string;
   solanaSlot: number;
   pools: CohortPoolRecord[];
   minLiquidityUsd?: number;
@@ -244,32 +245,50 @@ export function buildSurvivalStudy(params: {
   const leader = cohorts[0] ?? null;
   const runnerUp = cohorts[1] ?? null;
   const laggard = cohorts[cohorts.length - 1] ?? null;
+  const isReplay = mode === "snapshot-replay";
+  const generatedAt = new Date().toISOString();
+  const capturedAt = params.capturedAt || (isReplay ? undefined : generatedAt);
+  const dateStr = capturedAt?.slice(0, 10);
+  const replayLabel = dateStr ? `Snapshot Replay (${dateStr})` : "Snapshot Replay";
+  const poolSample = isReplay
+    ? `${totalPoolsAnalyzed} Solana launchpad pools in ${replayLabel}`
+    : `${totalPoolsAnalyzed} live Solana launchpad pools`;
+  const authorityFinding = verifiedAll.length
+    ? `${globalRenouncedPct.toFixed(1)}% of ${verifiedAll.length} pools with verified mint data had both mint and freeze authorities disabled`
+    : "No pools had verified mint data";
+  const oldestActivePool = leader?.aliveCount
+    ? ` Its oldest active pool was ${leader.maxSurvivorAgeDays.toFixed(1)} days old at observation.`
+    : "";
+  const venueComparison = laggard?.sampleSize
+    ? ` ${laggard.meta.shortLabel} had ${laggard.overallSurvivalPct.toFixed(1)}% of sampled pools meet the same thresholds.`
+    : "";
+  const activityFinding = leader?.sampleSize
+    ? `${leader.meta.shortLabel} had ${leader.overallSurvivalPct.toFixed(1)}% of sampled pools meet both thresholds.${oldestActivePool}${venueComparison}`
+    : `No sampled pools met both thresholds.${venueComparison}`;
 
   const liftText =
     leader && runnerUp && runnerUp.overallSurvivalPct > 0
-      ? `${(leader.overallSurvivalPct / runnerUp.overallSurvivalPct).toFixed(1)}x higher than ${runnerUp.meta.shortLabel} (${runnerUp.overallSurvivalPct.toFixed(1)}%)`
+      ? `${(leader.overallSurvivalPct / runnerUp.overallSurvivalPct).toFixed(1)}x the active share of ${runnerUp.meta.shortLabel} (${runnerUp.overallSurvivalPct.toFixed(1)}%)`
       : leader && runnerUp
-      ? `far ahead of ${runnerUp.meta.shortLabel} (${runnerUp.overallSurvivalPct.toFixed(1)}%)`
+      ? `compared with ${runnerUp.meta.shortLabel} (${runnerUp.overallSurvivalPct.toFixed(1)}%)`
       : "";
 
-  const headlineInsight = leader
-    ? `Across ${totalPoolsAnalyzed} live Solana launchpad pools (threshold: ≥$${(
+  const headlineInsight = leader && totalPoolsAnalyzed > 0
+    ? `Across ${poolSample} (threshold: ≥$${(
         minLiquidityUsd / 1000
       ).toFixed(0)}K TVL & ≥$${(minVolume24hUsd / 1000).toFixed(
         0
       )}K 24h vol), ${leader.meta.shortLabel} leads with ${leader.overallSurvivalPct.toFixed(
         1
-      )}% active survival — ${liftText}, while ${globalRenouncedPct.toFixed(
-        1
-      )}% of decoded SPL mints have both Mint & Freeze authorities renounced on Solana Mainnet.`
-    : "No pools analyzed.";
+      )}% active survival, ${liftText}. ${authorityFinding}.`
+    : isReplay ? `No pools analyzed in ${replayLabel}.` : "No pools analyzed.";
 
-  const dateStr = new Date().toISOString().slice(0, 10);
-
-  const markdownReport = `# Solana Launchpad Liquidity Survival Report (${dateStr})
+  const markdownReport = `# Solana Launchpad Liquidity Survival Report ${isReplay ? `· ${replayLabel}` : `(${dateStr})`}
 
 > **Key Finding:** ${headlineInsight}  
 > *Data by CoinGecko Analyst API (\`/onchain/pools/megafilter\`) & Solana Mainnet RPC SPL Mint Binary Decoding (Slot #${solanaSlot.toLocaleString()}).*
+
+**Methodology.** Cross-sectional Kaplan-Meier approximation with below-threshold pools left-censored at their observed age (used as the imputed failure time) and active pools right-censored at their observed age.
 
 ## Cohort Survival Matrix (Threshold: ≥$${minLiquidityUsd.toLocaleString()} Liquidity & ≥$${minVolume24hUsd.toLocaleString()} 24h Volume)
 
@@ -293,30 +312,20 @@ ${cohorts
   .join("\n")}
 
 ## Editorial Takeaways
-1. **Graduation Matters:** ${leader?.meta.shortLabel ?? "Top venue"} achieves ${leader?.overallSurvivalPct.toFixed(
-    1
-  )}% active survival (max survivor age: ${leader?.maxSurvivorAgeDays.toFixed(
-    1
-  )} days), showing that liquidity migration depth—not raw launch count—governs token durability.
-2. **Rapid Liquidity Decay on Unfiltered Curves:** ${
-    laggard?.meta.shortLabel ?? "Tail launchpads"
-  } retains only ${laggard?.overallSurvivalPct.toFixed(
-    1
-  )}% active survival under the same threshold, confirming severe first-24h attrition.
-3. **On-Chain Authority Hygiene:** Direct Solana Mainnet binary decoding of ${
-    verifiedAll.length
-  } SPL Token / Token-2022 mint accounts shows ${globalRenouncedPct.toFixed(
-    1
-  )}% have fully renounced both Mint and Freeze authorities—proving that most launchpad failures today stem from liquidity flight rather than mint-authority exploits.
+1. **Pool activity.** ${activityFinding}
+2. **On-chain authorities.** ${authorityFinding}. Determining why pools fell below the thresholds would require pool-level histories.
 
-*Live embeddable chart & methodology powered by CohortSol · Data by CoinGecko API.*`;
+*${isReplay ? "Snapshot Replay" : "Live"} embeddable chart & methodology powered by CohortSol · Data by CoinGecko API.*`;
 
+  const threadIntro = isReplay
+    ? `${replayLabel} uses a bundled @coingecko_api snapshot of ${totalPoolsAnalyzed} Solana launchpad pools for a Kaplan-Meier approximation.`
+    : `We ran a live Kaplan-Meier survival study (${dateStr}) across ${totalPoolsAnalyzed} Solana launchpad pools using @coingecko_api megafilter.`;
   const xThread = [
-    `1/5 We ran a live Kaplan-Meier survival study across ${totalPoolsAnalyzed} Solana launchpad pools using @coingecko_api megafilter + direct Solana Mainnet RPC mint decoding.\n\nThreshold: ≥$${(
+    `1/5 ${threadIntro}\n\nThreshold: ≥$${(
       minLiquidityUsd / 1000
     ).toFixed(0)}K TVL & ≥$${(minVolume24hUsd / 1000).toFixed(
       0
-    )}K 24h volume.\n\nOnly ${globalSurvivalPct.toFixed(1)}% of launchpad tokens survive. Here's the breakdown by venue 🧵👇`,
+    )}K 24h volume.\n\n${globalSurvivalPct.toFixed(1)}% of sampled pools met both thresholds.`,
     `2/5 The Launchpad Survival Leaderboard:\n${cohorts
       .map(
         (c, i) =>
@@ -327,20 +336,15 @@ ${cohorts
           ).toFixed(2)}M 24h vol`
       )
       .join("\n")}`,
-    `3/5 Why is ${leader?.meta.shortLabel ?? "PumpSwap"} dominating? Its active survival is ${liftText}, with surviving pools trading up to ${leader?.maxSurvivorAgeDays.toFixed(
-      1
-    )} days post-launch. Meanwhile, ${(
-      100 - (laggard?.overallSurvivalPct ?? 0)
-    ).toFixed(1)}% of ${laggard?.meta.shortLabel ?? "tail"} pools fail the active liquidity bar.`,
-    `4/5 Are tokens dying because of Mint/Freeze rugs?\n\nWe decoded ${verifiedAll.length} raw SPL Token & Token-2022 mint accounts directly at Solana Slot #${solanaSlot.toLocaleString()}: ${globalRenouncedPct.toFixed(
-      1
-    )}% have BOTH Mint & Freeze authorities renounced. Modern attrition is liquidity flight, not mint exploits.`,
-    `5/5 Writers & researchers can drop our live auto-updating Kaplan-Meier SVG chart directly into Substack, Mirror, or Markdown — powered by CoinGecko API & Solana RPC.\n\nExplore the live observatory & Solana Blink on CohortSol.`,
+    `3/5 ${activityFinding}`,
+    `4/5 ${authorityFinding} (Solana slot #${solanaSlot.toLocaleString()}). Pool histories are needed to explain below-threshold activity.`,
+    `5/5 Embed the ${isReplay ? "Snapshot Replay" : "live-updating"} Kaplan-Meier SVG chart in Substack, Mirror, or Markdown. Data by CoinGecko API & Solana RPC.\n\nExplore the observatory & Solana Blink on CohortSol.`,
   ];
 
   return {
-    generatedAt: new Date().toISOString(),
+    generatedAt,
     mode,
+    capturedAt,
     solanaSlot,
     minLiquidityUsd,
     minVolume24hUsd,

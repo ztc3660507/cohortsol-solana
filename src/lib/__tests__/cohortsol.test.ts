@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import snapshotData from "@/data/cohort-snapshot.json";
 import { renderEmbedSurvivalSvg } from "../embed-svg";
 import {
   decodeSplMintBytes,
@@ -124,8 +125,46 @@ describe("Kaplan-Meier Launchpad Survival Engine", () => {
     expect(study.leader?.meta.id).toBe("pumpswap");
     expect(study.leader?.overallSurvivalPct).toBe(100);
     expect(study.globalSurvivalPct).toBe(50);
+    expect(study.headlineInsight).toContain("live Solana launchpad pools");
     expect(study.markdownReport).toContain("CoinGecko Analyst API");
+    const date = study.generatedAt.slice(0, 10);
+    expect(study.markdownReport).toContain(`(${date})`);
     expect(study.xThread).toHaveLength(5);
+    expect(study.xThread[0]).toContain(`live Kaplan-Meier survival study (${date})`);
+  });
+
+  it("dates replay exports to the snapshot and describes observations without causal claims", () => {
+    const { capturedAt, solanaSlot } = snapshotData;
+    const study = buildSurvivalStudy({
+      mode: "snapshot-replay",
+      capturedAt,
+      solanaSlot,
+      pools: [makePool(), makePool({ reserveUsd: 500 })],
+    });
+    const replayLabel = `Snapshot Replay (${capturedAt.slice(0, 10)})`;
+
+    for (const output of [study.headlineInsight, study.markdownReport, study.xThread.join("\n")]) {
+      expect(output).toContain(replayLabel);
+      expect(output).not.toMatch(/\blive\b|\bproving\b|governs token durability/i);
+    }
+    expect(study.markdownReport).toMatch(/Cross-sectional Kaplan-Meier approximation.*left-censored.*right-censored/);
+
+    const svg = renderEmbedSurvivalSvg(study);
+    expect(svg).toContain("SNAPSHOT REPLAY · CohortSol");
+    expect(svg).toContain(`Captured ${capturedAt.slice(0, 10)}`);
+    expect(svg).toContain("Data by CoinGecko API");
+    expect(svg).not.toMatch(/\blive\b/i);
+  });
+
+  it("labels an undated replay without substituting the report generation date", () => {
+    const study = buildSurvivalStudy({
+      mode: "snapshot-replay",
+      solanaSlot: 0,
+      pools: [],
+    });
+
+    expect(study.markdownReport).toContain("Snapshot Replay");
+    expect(study.markdownReport).not.toContain(study.generatedAt.slice(0, 10));
   });
 });
 
@@ -177,6 +216,8 @@ describe("Live Embeddable SVG Media Renderer", () => {
     const lightSvg = renderEmbedSurvivalSvg(study, "light");
 
     expect(darkSvg).toContain("<svg");
+    expect(darkSvg).toContain("LIVE · CohortSol");
+    expect(darkSvg).toContain("2 live pools");
     expect(darkSvg).toContain("Data by CoinGecko API");
     expect(darkSvg).toContain("#0A0D18");
     expect(lightSvg).toContain("#FFFFFF");

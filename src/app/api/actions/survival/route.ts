@@ -33,9 +33,10 @@ export async function GET(req: NextRequest) {
     const sp = req.nextUrl.searchParams;
     const minLiq = Math.max(1000, Number(sp.get("minLiq") || 10000));
     const minVol = Math.max(0, Number(sp.get("minVol") || 5000));
-    const { mode, solanaSlot, pools } = await fetchSolanaLaunchpadCohorts();
+    const { mode, capturedAt, solanaSlot, pools } = await fetchSolanaLaunchpadCohorts();
     const study = buildSurvivalStudy({
       mode,
+      capturedAt,
       solanaSlot,
       pools,
       minLiquidityUsd: minLiq,
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
       {
         type: "action",
         icon: `${origin}/icon.svg`,
-        title: `CohortSol Live Study: ${study.globalSurvivalPct.toFixed(1)}% Solana Launchpad Survival`,
+        title: `CohortSol ${mode === "live" ? "Live Study" : "Snapshot Replay"}: ${study.globalSurvivalPct.toFixed(1)}% Solana Launchpad Survival`,
         description: `${study.headlineInsight} Data by CoinGecko API + Solana Mainnet RPC.`,
         label: "Cite & Timestamp Study On-Chain (0-SOL Memo)",
         links: {
@@ -83,9 +84,10 @@ export async function POST(req: NextRequest) {
     const sp = req.nextUrl.searchParams;
     const minLiq = Math.max(1000, Number(sp.get("minLiq") || 10000));
     const minVol = Math.max(0, Number(sp.get("minVol") || 5000));
-    const { mode, solanaSlot, pools } = await fetchSolanaLaunchpadCohorts();
+    const { mode, capturedAt, solanaSlot, pools } = await fetchSolanaLaunchpadCohorts();
     const study = buildSurvivalStudy({
       mode,
+      capturedAt,
       solanaSlot,
       pools,
       minLiquidityUsd: minLiq,

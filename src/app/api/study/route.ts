@@ -13,9 +13,10 @@ export async function GET(req: NextRequest) {
     const minLiquidityUsd = Math.max(1000, Number(sp.get("minLiq") || 10000));
     const minVolume24hUsd = Math.max(0, Number(sp.get("minVol") || 5000));
 
-    const { mode, solanaSlot, pools } = await fetchSolanaLaunchpadCohorts();
+    const { mode, capturedAt, solanaSlot, pools } = await fetchSolanaLaunchpadCohorts();
     const study = buildSurvivalStudy({
       mode,
+      capturedAt,
       solanaSlot,
       pools,
       minLiquidityUsd,

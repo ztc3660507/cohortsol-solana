@@ -12,9 +12,10 @@ export async function GET(req: NextRequest) {
     const minVolume24hUsd = Math.max(0, Number(sp.get("minVol") || 5000));
     const theme = sp.get("theme") === "light" ? "light" : "dark";
 
-    const { mode, solanaSlot, pools } = await fetchSolanaLaunchpadCohorts();
+    const { mode, capturedAt, solanaSlot, pools } = await fetchSolanaLaunchpadCohorts();
     const study = buildSurvivalStudy({
       mode,
+      capturedAt,
       solanaSlot,
       pools,
       minLiquidityUsd,

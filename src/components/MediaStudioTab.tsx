@@ -12,6 +12,8 @@ interface Props {
 export function MediaStudioTab({ study }: Props) {
   const [svgTheme, setSvgTheme] = useState<"dark" | "light">("dark");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const isReplay = study.mode === "snapshot-replay";
+  const modeLabel = isReplay ? "Snapshot Replay" : "Live";
 
   const origin =
     typeof window !== "undefined"
@@ -36,18 +38,20 @@ export function MediaStudioTab({ study }: Props) {
 
   return (
     <div className="space-y-5">
-      {/* Live Embeddable Chart Preview */}
+      {/* Embeddable Chart Preview */}
       <div className="rounded-2xl border border-white/[0.08] bg-[#0F1322] p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <Code2 className="h-4 w-4 text-violet-400" />
               <h2 className="text-base font-bold text-white">
-                Live Embeddable Chart for Newsletters, Substack &amp; Blogs
+                {modeLabel} Embeddable Chart for Newsletters, Substack &amp; Blogs
               </h2>
             </div>
             <p className="mt-1 text-xs text-slate-400">
-              Drop one Markdown image or HTML iframe into your article—the SVG stays live-updated from CoinGecko Analyst API after publishing.
+              {isReplay
+                ? "Embed the bundled CoinGecko snapshot with a Markdown image or HTML iframe."
+                : "Embed a Markdown image or HTML iframe. The SVG stays updated with live CoinGecko Analyst API data."}
             </p>
           </div>
           <div className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#090C17] p-1 font-mono text-xs">
@@ -70,7 +74,7 @@ export function MediaStudioTab({ study }: Props) {
         <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#090C17] p-3">
           <img
             src={svgDataUri}
-            alt="Live Embeddable Solana Launchpad Survival SVG"
+            alt={`${modeLabel} Embeddable Solana Launchpad Survival SVG`}
             className="mx-auto max-h-[380px] w-full object-contain"
           />
         </div>
@@ -79,7 +83,7 @@ export function MediaStudioTab({ study }: Props) {
           <div className="rounded-xl border border-white/[0.07] bg-[#090C17] p-3.5">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-200">
-                Markdown Live SVG (Substack / Mirror / GitHub)
+                Markdown {modeLabel} SVG (Substack / Mirror / GitHub)
               </span>
               <button
                 onClick={() => copy("md-svg", markdownImgSnippet)}
